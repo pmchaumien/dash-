@@ -9,19 +9,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Console PC">
+<meta name="apple-mobile-web-app-title" content="Console">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" type="image/png" href="icone-64.png">
-<title>Console PC</title>
+<title>Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
 /* VOICE  : poste de pilotage, sobre et précis ; une seule commande dangereuse, et elle est sous garde.
-   IDEA   : l'interrupteur général protégé d'un cockpit (capot rouge relevable) et son panneau de voyants.
+   IDEA   : l'interrupteur général protégé d'un cockpit (capot rouge relevable), son panneau de voyants, une rangée de postes.
    PICTURE: l'interrupteur, grand, sur sa plaque vissée ; sa couronne devient le compte à rebours.
    COLOUR and TYPE: palette du Western Cockpit (marine, papier, rouge, vert) ; Barlow Semi Condensed + Source Sans 3.
-   LAYOUT : barre d'instruments ; plaque et état côte à côte (empilés sur téléphone) ; frise 12 h ; journal. */
+   LAYOUT : barre d'instruments ; rangée des machines ; plaque et état côte à côte (empilés sur téléphone) ; frise 12 h ; journal. */
 :root{--paper:#F2F4F7;--surface:#FFFFFF;--sunk:#E9EDF3;--ink:#1F2A44;--text:#2A3348;--muted:#5D6779;--faint:#868FA0;--line:#D6DCE5;--line-2:#B7C0CE;--accent:#B03A2E;--ok:#2D6F51;--ok-soft:#DCEEE4;--warn:#8C600E;--bar:#1F2A44;--bar-fg:#F2F4F7;--bar-muted:#A9B3C6;--bar-line:#34406A;--bar-accent:#EF7E6E;--f-d:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--f-t:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--paper:#0E1219;--surface:#161C27;--sunk:#1D2432;--ink:#DDE4F2;--text:#C9D1DF;--muted:#9AA4B6;--faint:#727D90;--line:#283143;--line-2:#3B465D;--accent:#E66D60;--ok:#63C495;--ok-soft:#173327;--warn:#E3B45C;--bar:#131A27;--bar-fg:#DDE4F2;--bar-muted:#8F9AAF;--bar-line:#2A3550;color-scheme:dark}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -48,13 +48,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:520px){.relay b,.brand-sub{display:none}.clock{font-size:21px}}
 </style>
 <header class="bar"><div class="bar-in">
-  <div><div class="wordmark">Console PC</div><div class="brand-sub" id="sub">Arrêt à distance</div></div>
+  <div><div class="wordmark">Console</div><div class="brand-sub" id="sub">Arrêt à distance</div></div>
   <div class="bar-r"><span class="relay" id="relay" data-s="wait" title="Connexion…"><i></i><b>Connexion…</b></span><span class="clock" id="clock">--:--:--</span></div>
 </div></header>
 
 <main class="wrap">
 <style>
-.wrap{max-width:1180px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.fleet{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:2px 0 4px}
+.fleet::-webkit-scrollbar{display:none}
+.mc{flex:none;min-height:50px;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:10px;padding:6px 16px 6px 13px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);text-align:left}
+.mc i{grid-row:span 2;width:10px;height:10px;border-radius:50%;background:var(--faint)}
+.mc b{font:600 17px/1.1 var(--f-d);letter-spacing:.02em}
+.mc small{font-size:14px;line-height:1.2;color:var(--muted)}
+.mc[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+.mc[data-s=ok] i{background:var(--ok)}.mc[data-s=bad] i{background:var(--accent)}.mc[data-s=warn] i{background:var(--warn)}
+.mc.add{display:block;border-style:dashed;color:var(--muted);font:700 14px/1 var(--f-d);letter-spacing:.1em;text-transform:uppercase}
 .deck{display:grid;gap:18px 24px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"plate head" "plate side";align-items:start}
 @media (max-width:860px){.deck{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "plate" "side"}}
 .head{grid-area:head}
@@ -62,11 +71,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .state{font:600 clamp(36px,5.4vw,52px)/1.05 var(--f-d);color:var(--ink);margin:8px 0 0;text-wrap:balance;font-variant-numeric:tabular-nums}
 .state-sub{font-size:17px;color:var(--muted);margin:6px 0 0;max-width:60ch}
 </style>
+<nav class="fleet" id="fleet" aria-label="Machines"></nav>
 <div class="deck">
 <section class="head">
-  <div class="lbl">État du PC</div>
+  <div class="lbl" id="lbl">État</div>
   <h1 class="state" id="state">Connexion…</h1>
-  <p class="state-sub" id="stateSub">Lecture du canal.</p>
+  <p class="state-sub" id="stateSub">Lecture des canaux.</p>
 </section>
 
 <style>
@@ -112,7 +122,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <span class="guard" aria-hidden="true"><span>Garde</span></span>
   </button>
   <div class="placard">Coupure générale</div>
-  <p class="hint" id="hint">Lève la garde, puis appuie pour arrêter le PC.</p>
+  <p class="hint" id="hint">Lève la garde, puis appuie pour arrêter la machine.</p>
   <div class="row"><button class="btn" id="check" disabled>Vérifier l’état</button><button class="btn" id="cancel" disabled>Annuler l’arrêt</button></div>
 </section>
 
@@ -205,9 +215,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tip{padding:12px 14px;border:1px dashed var(--line-2);border-radius:8px}
 </style>
 <footer class="foot">
-  <p>Le PC consulte le canal toutes les 15 secondes. Un ordre qu’il n’a pas lu dans les 3 minutes est ignoré : pas d’arrêt surprise au démarrage suivant. Relais : ntfy.sh.</p>
+  <p>Chaque machine consulte son propre canal toutes les 15 secondes. Un ordre qu’elle n’a pas lu dans les 3 minutes est ignoré : pas d’arrêt surprise au démarrage suivant. Relais : ntfy.sh.</p>
   <p class="tip" id="tip" hidden>Pour l’avoir en icône sur l’iPhone : bouton Partager de Safari, puis « Sur l’écran d’accueil ».</p>
-  <div class="row"><span>Clé du canal : <span class="kbd" id="keyMask">aucune</span></span><button class="btn" id="copy">Copier le lien d’installation</button><button class="btn" id="change">Changer la clé</button><button class="btn" id="forget">Oublier sur cet appareil</button></div>
+  <div class="row"><span>Clé de cette machine : <span class="kbd" id="keyMask">aucune</span></span><button class="btn" id="copy">Copier le lien d’installation</button><button class="btn" id="addBtn">Ajouter une machine</button><button class="btn" id="forget">Retirer cette machine</button></div>
 </footer>
 <noscript><p>Cette console a besoin de JavaScript.</p></noscript>
 </main>
@@ -220,17 +230,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card p{margin:0 0 12px;color:var(--muted)}
 .card input{width:100%;min-height:48px;padding:0 12px;font:16px/1 var(--f-t);color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:6px}
 .card .btn{width:100%;margin-top:4px;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.card .btn.ghost{margin-top:8px;background:transparent;color:var(--ink);border-color:var(--line-2)}
 .card .err{color:var(--accent);min-height:1.5em;margin:8px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;width:max-content;max-width:min(92vw,540px);background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:8px;font-size:15.5px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
 .toast[hidden]{display:none}
 </style>
 <div class="setup" id="setup" hidden role="dialog" aria-modal="true" aria-labelledby="setupT">
   <form class="card" id="setupF">
-    <h2 id="setupT">Relier la console au PC</h2>
-    <p>Colle la clé du canal : elle commence par « ad- ». Elle reste sur cet appareil ; la page publique n’en contient aucune.</p>
+    <h2 id="setupT">Ajouter une machine</h2>
+    <p>Colle la clé du canal de la machine : elle commence par « ad- ». Elle reste sur cet appareil ; la page publique n’en contient aucune.</p>
     <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ad-…" aria-label="Clé du canal">
     <p class="err" id="keyErr"></p>
     <button class="btn" type="submit">Enregistrer sur cet appareil</button>
+    <button class="btn ghost" type="button" id="setupX">Fermer</button>
   </form>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -238,13 +250,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <script>
 {
-const S='https://ntfy.sh',RE=/^[-_A-Za-z0-9]{1,64}$/,LS='console-pc-cle',C=289.03;
+const S='https://ntfy.sh',RE=/^[-_A-Za-z0-9]{1,64}$/,LSK='console-pc-cles',LS1='console-pc-cle',LSC='console-pc-choix',C=289.03;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const now=()=>Date.now()/1000;
-const msgs=new Map();
-let key=null,es=null,opened=0,relay='wait',net=true,loaded=false,pc='',pending=null,silentAt=0,confirmed='',uiArm=0,armT=null,toastT=null,sig='';
-const tried=new Set();
+const box={};
+let keys=[],cur='',es=null,opened=0,net=true,loaded=false,uiArm=0,armT=null,toastT=null,sig='',fleetSig=null,forgetArm=0;
 const CMD={ARRET:'ARRET',STOP:'ARRET',ANNULER:'ANNULER',CANCEL:'ANNULER',ETAT:'ETAT',STATUS:'ETAT'};
 const REPLY={ARRET:['armed','dup','error','stale'],ANNULER:['cancelled','nothing','error','stale'],ETAT:['etat','error','stale']};
 const NAME={ARRET:'Arrêt',ANNULER:'Annulation',ETAT:'Vérification'};
@@ -255,6 +266,14 @@ const hms=s=>new Date(s*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:
 function dayWord(s){const d=new Date(s*1000),n=new Date(),y=new Date();y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'aujourd’hui':d.toDateString()===y.toDateString()?'hier':'le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}
 function dur(x){x=Math.max(0,Math.round(x));if(x<60)return x+' s';const m=Math.floor(x/60);if(m<60)return m+' min';const h=Math.floor(m/60);if(h<48)return h+' h '+String(m%60).padStart(2,'0');return Math.floor(h/24)+' j '+(h%24)+' h'}
 const ago=s=>'il y a '+dur(now()-s);
+const fresh=k=>({key:k,msgs:new Map(),pc:'',os:'',pending:null,silentAt:0,confirmed:'',tried:new Set()});
+const B=k=>box[k]||(box[k]=fresh(k));
+const kind=b=>/mac/i.test(b.os)||/mac/i.test(b.pc)?'Mac':/windows/i.test(b.os)||b.pc?'PC':'';
+const le=b=>({Mac:'le Mac',PC:'le PC'})[kind(b)]||'la machine';
+const Le=b=>{const s=le(b);return s[0].toUpperCase()+s.slice(1)};
+const du=b=>({Mac:'du Mac',PC:'du PC'})[kind(b)]||'de la machine';
+const label=b=>b.pc||('Machine '+(keys.indexOf(b.key)+1));
+const who=b=>keys.length>1?label(b)+' · ':'';
 
 function classify(m){
   const t=String(m.message||''),c=CMD[norm(t)];let r;
@@ -278,76 +297,76 @@ function measures(t){
   const o={};let r;
   if((r=t.match(/Processeur (\d+) ?%/)))o.cpu=+r[1];
   if((r=t.match(/M[ée]moire (\d+) ?% \(([\d.,]+) ?\/ ?([\d.,]+) Go\)/))){o.mem=+r[1];o.mu=num(r[2]);o.mt=num(r[3])}
-  if((r=t.match(/Disque C: ([\d.,]+) Go libres sur ([\d.,]+) Go/))){o.df=num(r[1]);o.dt=num(r[2])}
+  if((r=t.match(/Disque (C: )?([\d.,]+) Go libres sur ([\d.,]+) Go/))){o.dl=r[1]?'Disque C:':'Disque';o.df=num(r[2]);o.dt=num(r[3])}
   if((r=t.match(/Session\s*: ([^·\n]+?)(?: · ([^\n]+))?$/m))){o.ses=r[1].trim();if(r[2])o.os=r[2].trim()}
   return Object.keys(o).length?o:null;
 }
 
 function add(m){
-  if(!m||m.event!=='message'||!m.id||msgs.has(m.id))return false;
-  m.c=classify(m);msgs.set(m.id,m);
-  if(m.c.k!=='cmd'&&m.c.k!=='other'&&m.title)pc=m.title;
-  if(pending&&m.c.k!=='cmd'&&REPLY[pending.cmd].includes(m.c.k)&&m.time>=pending.t0-2)answered(m);
+  if(!m||m.event!=='message'||!m.id||!keys.includes(m.topic))return false;
+  const b=B(m.topic);if(b.msgs.has(m.id))return false;
+  m.c=classify(m);b.msgs.set(m.id,m);
+  if(m.c.k!=='cmd'&&m.c.k!=='other'&&m.title&&m.title!=='Console'&&m.title!=='Test installation')b.pc=m.title;
+  if(m.c.k==='etat'&&m.c.mx&&m.c.mx.os)b.os=m.c.mx.os;
+  if(b.pending&&m.c.k!=='cmd'&&REPLY[b.pending.cmd].includes(m.c.k)&&m.time>=b.pending.t0-2)answered(b,m);
   return true;
 }
-function answered(m){
-  const p=pending,k=m.c.k;pending=null;clearTimeout(p.timer);silentAt=0;
-  if(k==='armed')toast(`Le PC a accusé réception : arrêt dans ${m.c.n} s.`);
-  else if(k==='dup')toast('Un arrêt était déjà programmé.');
-  else if(k==='cancelled')toast('Arrêt annulé : le PC reste allumé.');
-  else if(k==='nothing')toast('Aucun arrêt n’était en cours.');
-  else if(k==='etat'&&p.verify)toast('Le PC répond encore : l’arrêt n’a pas eu lieu.');
-  else if(k==='etat'&&!p.auto)toast('Le PC répond : il est allumé.');
-  else if(k==='stale'||k==='error')toast(m.message);
+function answered(b,m){
+  const p=b.pending,k=m.c.k;b.pending=null;clearTimeout(p.timer);b.silentAt=0;
+  const t=k==='armed'?`Ordre reçu : arrêt dans ${m.c.n} s.`:k==='dup'?'Un arrêt était déjà programmé.':k==='cancelled'?`Arrêt annulé : ${le(b)} reste allumé.`:k==='nothing'?'Aucun arrêt n’était en cours.'
+    :k==='etat'&&p.verify?`${Le(b)} répond encore : l’arrêt n’a pas eu lieu.`:k==='etat'&&!p.auto?`${Le(b)} répond : il est allumé.`:k==='stale'||k==='error'?m.message:'';
+  if(t)toast(who(b)+t);
 }
-function timeout(){
-  const p=pending;pending=null;if(!p)return;silentAt=now();
-  if(p.verify)confirmed=p.verify;
-  else if(p.cmd==='ETAT'){if(!p.auto)toast('Pas de réponse : le PC est éteint, en veille ou hors ligne.')}
-  else toast('Pas d’accusé du PC. S’il est éteint ou hors ligne, l’ordre expirera de lui-même dans 3 min.');
+function timeout(k){
+  const b=B(k),p=b.pending;b.pending=null;if(!p)return;b.silentAt=now();
+  if(p.verify)b.confirmed=p.verify;
+  else if(p.cmd==='ETAT'){if(!p.auto)toast(who(b)+'Pas de réponse : éteint, en veille ou hors ligne.')}
+  else toast(who(b)+'Pas d’accusé de réception. Si la machine est éteinte ou hors ligne, l’ordre expirera de lui-même dans 3 min.');
   render(true);
 }
 async function send(cmd,o={}){
-  if(!key){openSetup();return}
-  if(pending)clearTimeout(pending.timer);
-  pending={cmd,t0:now(),auto:!!o.auto,verify:o.verify||'',timer:setTimeout(timeout,(cmd==='ETAT'?30:40)*1000)};
+  const k=o.key||cur;if(!k){openSetup();return}
+  const b=B(k);if(b.pending)clearTimeout(b.pending.timer);
+  b.pending={cmd,t0:now(),auto:!!o.auto,verify:o.verify||'',timer:setTimeout(()=>timeout(k),(cmd==='ETAT'?30:40)*1000)};
   render(true);
   try{
-    const r=await fetch(`${S}/${key}?title=Console&tags=control_knobs`,{method:'POST',body:cmd});
+    const r=await fetch(`${S}/${k}?title=Console&tags=control_knobs`,{method:'POST',body:cmd});
     if(!r.ok)throw new Error(String(r.status));
-    const j=await r.json();if(pending&&pending.cmd===cmd)pending.t0=j.time;add(j);net=true;
+    const j=await r.json();if(b.pending&&b.pending.cmd===cmd)b.pending.t0=j.time;add(j);net=true;
   }catch(e){
-    if(pending){clearTimeout(pending.timer);pending=null}
+    if(b.pending){clearTimeout(b.pending.timer);b.pending=null}
     net=false;setRelay('off');
     if(!o.auto)toast(e.message==='429'?'Relais saturé : réessaie dans une minute.':'Envoi impossible : pas de connexion au relais.');
   }
   render(true);
 }
 async function pull(since){
+  if(!keys.length)return false;
   try{
-    const r=await fetch(`${S}/${key}/json?poll=1&since=${since}`);
+    const r=await fetch(`${S}/${keys.join(',')}/json?poll=1&since=${since}`);
     if(!r.ok)throw new Error(String(r.status));
     for(const l of (await r.text()).split('\n'))if(l.trim()){try{add(JSON.parse(l))}catch(_){}}
     net=true;return true;
   }catch(e){net=false;setRelay('off');return false}
 }
 function live(){
-  if(es)es.close();
+  if(es){es.close();es=null}
+  if(!keys.length)return;
   try{
-    es=new EventSource(`${S}/${key}/sse`);
-    es.onopen=()=>{setRelay('on');net=true;if(opened++)pull('1h').then(()=>render(true))};
-    es.onerror=()=>setRelay(es&&es.readyState===2?'off':'wait');
-    es.onmessage=e=>{try{if(add(JSON.parse(e.data)))render(true)}catch(_){}};
+    const src=new EventSource(`${S}/${keys.join(',')}/sse`);es=src;
+    src.onopen=()=>{setRelay('on');net=true;if(opened++)pull('1h').then(()=>render(true))};
+    src.onerror=()=>setRelay(src.readyState===2?'off':'wait');
+    src.onmessage=e=>{try{if(add(JSON.parse(e.data)))render(true)}catch(_){}};
   }catch(e){setRelay('off')}
 }
 function setRelay(s){
-  relay=s;const r=$('relay'),t=s==='on'?'Relais connecté':s==='off'?'Relais coupé':'Connexion…';
+  const r=$('relay'),t=s==='on'?'Relais connecté':s==='off'?'Relais coupé':'Connexion…';
   r.dataset.s=s;r.title=t;r.setAttribute('aria-label',t);r.querySelector('b').textContent=t;lamp('l-relay',s==='on'?'ok':s==='off'?'bad':'');
 }
 function lamp(id,v,blink){const e=$(id);if(v)e.dataset.on=v;else delete e.dataset.on;if(blink)e.dataset.blink='';else delete e.dataset.blink}
 
-function derive(){
-  const t=now(),L=[...msgs.values()].sort((a,b)=>a.time-b.time),lat=new Map(),open=[];
+function derive(k){
+  const t=now(),b=k?B(k):fresh(''),L=[...b.msgs.values()].sort((a,c)=>a.time-c.time),lat=new Map(),open=[];
   let alive=null,boot=null,mx=null,mxAt=0,armed=null,last=null,lastN=60;
   for(const m of L){
     const c=m.c;if(c.k==='other')continue;
@@ -363,56 +382,57 @@ function derive(){
   let offAt=armed?armed.t+armed.n:0;
   if(armed&&alive&&alive.time>offAt+5){armed=null;offAt=0}
   let mode;
-  if(!key)mode='nokey';
+  if(!k)mode='nokey';
   else if(!loaded)mode='loading';
   else if(armed&&t<offAt)mode='count';
   else if(armed)mode='off';
-  else if(pending&&pending.cmd==='ARRET')mode='sending';
-  else if(pending&&pending.cmd==='ETAT')mode='checking';
-  else if(!net&&!msgs.size)mode='nonet';
-  else if(silentAt&&(!alive||silentAt>alive.time))mode='silent';
+  else if(b.pending&&b.pending.cmd==='ARRET')mode='sending';
+  else if(b.pending&&b.pending.cmd==='ETAT')mode='checking';
+  else if(!net&&!b.msgs.size)mode='nonet';
+  else if(b.silentAt&&(!alive||b.silentAt>alive.time))mode='silent';
   else if(alive&&t-alive.time<1200)mode='online';
   else if(alive)mode='stale';
   else mode='unknown';
-  return{t,L,lat,mode,alive,boot,mx,mxAt,armed,offAt,last,lastN};
+  return{t,b,L,lat,mode,alive,boot,mx,mxAt,armed,offAt,last,lastN};
 }
 
 function render(full){
-  const d=derive(),t=d.t;
+  const d=derive(cur),t=d.t,b=d.b;
   $('clock').textContent=hms(t);
+  $('lbl').textContent=cur?'État '+du(b):'État';
+  $('sub').textContent=cur?label(b)+' · arrêt à distance':'Arrêt à distance';
   let h,s;
   switch(d.mode){
-    case 'nokey':h='Clé manquante';s='Relie la console au PC avec la clé du canal.';break;
-    case 'loading':h='Connexion…';s='Lecture du canal.';break;
+    case 'nokey':h='Aucune machine';s='Ajoute une machine avec la clé de son canal.';break;
+    case 'loading':h='Connexion…';s='Lecture des canaux.';break;
     case 'nonet':h='Hors connexion';s='Le relais ne répond pas depuis cet appareil.';break;
     case 'count':h=`Arrêt dans ${Math.max(0,Math.ceil(d.offAt-t))} s`;s=`Ordre accusé à ${hms(d.armed.t)}. Annule si quelqu’un travaille dessus.`;break;
-    case 'off':h='Éteint';s=`Depuis ${hm(d.offAt)}`+(confirmed===d.armed.id?' · vérifié, plus de réponse.':pending&&pending.verify?' · vérification…':'.');break;
-    case 'sending':h='Ordre envoyé…';s='Le PC le lit dans les 15 secondes.';break;
-    case 'checking':h='Vérification…';s='Le PC répond en 15 secondes au plus s’il est allumé.';break;
+    case 'off':h='Éteint';s=`Depuis ${hm(d.offAt)}`+(b.confirmed===d.armed.id?' · vérifié, plus de réponse.':b.pending&&b.pending.verify?' · vérification…':'.');break;
+    case 'sending':h='Ordre envoyé…';s=`${Le(b)} le lit dans les 15 secondes.`;break;
+    case 'checking':h='Vérification…';s='Réponse attendue en 15 secondes au plus.';break;
     case 'silent':h='Sans réponse';s='Éteint, en veille ou hors ligne'+(d.alive?` · dernier contact ${ago(d.alive.time)}`:'')+'.';break;
     case 'online':h='En ligne';s=d.boot?`Allumé depuis ${dur(t-d.boot)} · démarré ${dayWord(d.boot)} à ${hm(d.boot)}.`:`Dernier contact ${ago(d.alive.time)}.`;break;
     case 'stale':h='À vérifier';s=`Dernier contact ${ago(d.alive.time)}.`;break;
-    default:h='Inconnu';s='Aucun échange récent sur le canal.';
+    default:h='Inconnu';s='Aucun échange récent sur le canal de cette machine.';
   }
   $('state').textContent=h;$('stateSub').textContent=s;
-  if(pc)$('sub').textContent=pc+' · arrêt à distance';
 
-  const sw=$('sw'),armedUi=Date.now()<uiArm,blocked=['nokey','loading','nonet'].includes(d.mode);
-  let ui='guarded',hint='Lève la garde, puis appuie pour arrêter le PC.';
+  const sw=$('sw'),blocked=['nokey','loading','nonet'].includes(d.mode);
+  let ui='guarded',hint=`Lève la garde, puis appuie pour arrêter ${le(b)}.`;
   if(d.mode==='count'){ui='count';hint='Extinction programmée : les applications seront fermées de force à zéro.'}
-  else if(d.mode==='off'){ui='off';hint='PC éteint. Le rallumage se fait sur place.'}
-  else if(d.mode==='sending'){ui='busy';hint='Ordre envoyé, en attente du PC.'}
-  else if(blocked)hint=d.mode==='nokey'?'Relie d’abord la console au PC.':'En attente du relais.';
-  else if(armedUi){ui='armed';hint='Garde levée : appuie pour arrêter le PC.'}
+  else if(d.mode==='off'){ui='off';hint='Extinction faite. Le rallumage se fait sur place.'}
+  else if(d.mode==='sending'){ui='busy';hint=`Ordre envoyé, en attente ${du(b)}.`}
+  else if(blocked)hint=d.mode==='nokey'?'Ajoute d’abord une machine.':'En attente du relais.';
+  else if(Date.now()<uiArm){ui='armed';hint=`Garde levée : appuie pour arrêter ${le(b)}.`}
   sw.dataset.ui=ui;sw.disabled=blocked||['count','off','busy'].includes(ui);
-  sw.setAttribute('aria-label',ui==='armed'?'Arrêter le PC maintenant':ui==='count'?'Arrêt programmé':ui==='off'?'PC éteint':'Lever la garde de l’interrupteur d’arrêt');
+  sw.setAttribute('aria-label',ui==='armed'?`Arrêter ${le(b)} maintenant`:ui==='count'?'Arrêt programmé':ui==='off'?'Machine éteinte':'Lever la garde de l’interrupteur d’arrêt');
   $('hint').textContent=hint;
   const frac=d.mode==='count'?Math.max(0,(d.offAt-t)/d.armed.n):0;
   $('pg').style.strokeDashoffset=ui==='busy'?'':String(ui==='armed'?0:ui==='count'?C*(1-frac):C);
   $('num').textContent=d.mode==='count'?Math.max(0,Math.ceil(d.offAt-t)):'';
-  const busy=pending?pending.cmd:'';
-  $('check').disabled=!key||!!pending;$('check').textContent=busy==='ETAT'&&!pending.auto?'Vérification…':'Vérifier l’état';
-  $('cancel').disabled=!key||busy==='ANNULER';$('cancel').textContent=busy==='ANNULER'?'Annulation…':'Annuler l’arrêt';
+  const busy=b.pending?b.pending.cmd:'';
+  $('check').disabled=!cur||!!b.pending;$('check').textContent=busy==='ETAT'&&!b.pending.auto?'Vérification…':'Vérifier l’état';
+  $('cancel').disabled=!cur||busy==='ANNULER';$('cancel').textContent=busy==='ANNULER'?'Annulation…':'Annuler l’arrêt';
   $('cancel').classList.toggle('hot',d.mode==='count');
 
   lamp('l-on',['online','count'].includes(d.mode)?'ok':'');
@@ -421,31 +441,59 @@ function render(full){
   lamp('l-silent',d.mode==='silent'?'warn':'');
   lamp('l-ses',d.mx&&d.mx.ses==='ouverte'&&t-d.mxAt<1800&&['online','count','stale','checking'].includes(d.mode)?'warn':'');
 
-  const g=d.L.length+'|'+d.mode+'|'+Math.floor(t/30)+'|'+(pending?pending.cmd:'');
-  if(full||g!==sig){sig=g;drawFacts(d);drawMeters(d);drawRuler(d);drawLog(d)}
+  drawFleet();
+  const g=[cur,d.L.length,d.mode,Math.floor(t/30),busy,keys.length,b.pc].join('|');
+  if(full||g!==sig){sig=g;drawFacts(d);drawMeters(d);drawRuler(d);drawLog(d);drawFoot()}
 }
 
+function fleetState(d){
+  switch(d.mode){
+    case 'count':return['bad',`arrêt dans ${Math.max(0,Math.ceil(d.offAt-d.t))} s`];
+    case 'off':return['','éteint'];
+    case 'online':return['ok','en ligne'];
+    case 'sending':return['warn','ordre envoyé'];
+    case 'checking':return['','vérification…'];
+    case 'silent':return['warn','sans réponse'];
+    case 'stale':return['','à vérifier'];
+    case 'loading':return['','connexion…'];
+    default:return['','inconnu'];
+  }
+}
+function drawFleet(){
+  const F=$('fleet'),ks=keys.join(',');
+  if(ks!==fleetSig){
+    fleetSig=ks;
+    F.innerHTML=keys.map(k=>`<button class="mc" data-k="${esc(k)}"><i></i><b></b><small></small></button>`).join('')+'<button class="mc add" data-add="1">+ Machine</button>';
+  }
+  for(const el of F.querySelectorAll('.mc[data-k]')){
+    const d=derive(el.dataset.k),[s,txt]=fleetState(d);
+    el.setAttribute('aria-pressed',String(el.dataset.k===cur));
+    if(s)el.dataset.s=s;else delete el.dataset.s;
+    el.querySelector('b').textContent=label(d.b);
+    el.querySelector('small').textContent=txt;
+  }
+}
 function drawFacts(d){
-  const lats=[...d.lat.values()],avg=lats.length?Math.round(lats.reduce((a,b)=>a+b,0)/lats.length):null;
+  const b=d.b,K=kind(b),lats=[...d.lat.values()],avg=lats.length?Math.round(lats.reduce((a,c)=>a+c,0)/lats.length):null;
   const F=[
-    ['Machine',pc||'PC',d.mx&&d.mx.os||'Windows'],
+    ['Machine',cur?label(b):'—',d.mx&&d.mx.os||(K==='Mac'?'macOS':K==='PC'?'Windows':'en attente de son premier message')],
     ['Démarré',d.boot?hm(d.boot):'—',d.boot?dayWord(d.boot):'pas encore connu'],
     ['Dernier contact',d.alive?hm(d.alive.time):'—',d.alive?ago(d.alive.time):'aucun en 12 h'],
-    ['Dernier ordre',d.last?NAME[d.last.m.c.c]+' · '+hm(d.last.m.time):'—',d.last?(d.last.r?`accusé en ${Math.round(d.last.r.time-d.last.m.time)} s`:pending?'en attente du PC':'sans accusé'):'aucun en 12 h'],
+    ['Dernier ordre',d.last?NAME[d.last.m.c.c]+' · '+hm(d.last.m.time):'—',d.last?(d.last.r?`accusé en ${Math.round(d.last.r.time-d.last.m.time)} s`:b.pending?'en attente de réponse':'sans accusé'):'aucun en 12 h'],
     ['Réponse moyenne',avg!=null?avg+' s':'—',lats.length?`sur ${lats.length} échange${lats.length>1?'s':''}`:'aucun échange'],
     ['Délai d’arrêt',d.lastN+' s','puis fermeture forcée des applications']];
-  $('facts').innerHTML=F.map(([a,b,c])=>`<div class="fact"><dt>${a}</dt><dd>${esc(b)}<small>${esc(c)}</small></dd></div>`).join('');
+  $('facts').innerHTML=F.map(([a,v,c])=>`<div class="fact"><dt>${a}</dt><dd>${esc(v)}<small>${esc(c)}</small></dd></div>`).join('');
 }
-function meter(n,p,v){return `<div class="meter"><em>${n}</em><div class="trk"><div class="fil${p>=85?' hot':''}" style="width:${p==null?0:Math.min(100,Math.max(0,p))}%"></div></div><output>${esc(v)}</output></div>`}
+function meter(n,p,v){return `<div class="meter"><em>${esc(n)}</em><div class="trk"><div class="fil${p>=85?' hot':''}" style="width:${p==null?0:Math.min(100,Math.max(0,p))}%"></div></div><output>${esc(v)}</output></div>`}
 function drawMeters(d){
-  const x=d.mx,M=$('meters');
-  if(!x){M.innerHTML='<div class="mh"><b>Mesures du PC</b></div><p class="note">Processeur, mémoire, disque et session Windows s’afficheront ici après la mise à jour de l’agent (relancer installer.cmd sur le PC), puis à chaque vérification.</p>';return}
+  const x=d.mx,M=$('meters'),b=d.b;
+  if(!x){M.innerHTML=`<div class="mh"><b>Mesures ${du(b)}</b></div><p class="note">Processeur, mémoire, disque et session s’afficheront ici à la prochaine vérification, si l’agent de cette machine est à jour.</p>`;return}
   const dp=x.dt?Math.round(100*(x.dt-x.df)/x.dt):null,f=v=>String(Math.round(v*10)/10).replace('.',',');
-  M.innerHTML=`<div class="mh"><b>Mesures du PC</b><span>relevées à ${hm(d.mxAt)}</span></div>`
+  M.innerHTML=`<div class="mh"><b>Mesures ${du(b)}</b><span>relevées à ${hm(d.mxAt)}</span></div>`
     +meter('Processeur',x.cpu,x.cpu!=null?x.cpu+' %':'—')
     +meter('Mémoire',x.mem,x.mem!=null?x.mem+' %'+(x.mt?` · ${f(x.mu)}/${Math.round(x.mt)} Go`:''):'—')
-    +meter('Disque C:',dp,x.df!=null?Math.round(x.df)+' Go libres':'—')
-    +`<p class="note">Session Windows : <b>${esc(x.ses||'inconnue')}</b>${x.ses==='ouverte'?' · quelqu’un travaille peut-être dessus.':''}</p>`;
+    +meter(x.dl||'Disque',dp,x.df!=null?Math.round(x.df)+' Go libres':'—')
+    +`<p class="note">Session ${kind(b)==='Mac'?'macOS':'Windows'} : <b>${esc(x.ses||'inconnue')}</b>${x.ses==='ouverte'?' · quelqu’un travaille peut-être dessus.':''}</p>`;
 }
 function drawRuler(d){
   const t=d.t,from=t-43200,P=x=>Math.max(0,Math.min(100,(x-from)/432)),segs=[];
@@ -464,7 +512,7 @@ function drawRuler(d){
   }
   let h='';const z=new Date(from*1000);z.setMinutes(0,0,0);let x=z.getTime()/1000;if(x<from)x+=3600;
   for(;x<=t;x+=3600){const H=new Date(x*1000).getHours();h+=`<div class="tick${H%2?' odd':''}${H%4?' q':''}" style="left:${P(x)}%"><b>${String(H).padStart(2,'0')} h</b></div>`}
-  for(const [a,b,u] of segs){if(b<=from)continue;h+=`<div class="seg${u?' unk':''}" style="left:${P(a)}%;width:${Math.max(.4,P(b)-P(a))}%"></div>`}
+  for(const [a,c,u] of segs){if(c<=from)continue;h+=`<div class="seg${u?' unk':''}" style="left:${P(a)}%;width:${Math.max(.4,P(c)-P(a))}%"></div>`}
   for(const m of d.L){
     if(m.time<from)continue;
     if(m.c.k==='cmd'&&m.c.c==='ARRET')h+=`<div class="mk" style="left:${P(m.time)}%" title="Arrêt demandé à ${hm(m.time)}"></div>`;
@@ -475,79 +523,101 @@ function drawRuler(d){
   $('uptime').textContent=d.L.length?`Allumé ${dur(onSec)} sur les 12 dernières heures`:'';
 }
 function drawLog(d){
+  const b=d.b;
   const rows=d.L.filter(m=>m.c.k!=='other').slice(-40).reverse().map(m=>{
-    const c=m.c,l=d.lat.get(m.id);let cls='ok',a,b='';
-    if(c.k==='cmd'){cls='cmd';a={ARRET:'Arrêt demandé',ANNULER:'Annulation demandée',ETAT:'Vérification demandée'}[c.c];b='Depuis '+c.src}
-    else if(c.k==='boot'){a='PC démarré';b='Écoute active, prêt à recevoir les ordres'}
-    else if(c.k==='etat'){a='Le PC répond : allumé';b=[c.boot?'démarré '+dayWord(c.boot)+' à '+hm(c.boot):'',c.mx&&c.mx.cpu!=null?'processeur '+c.mx.cpu+' %':'',c.mx&&c.mx.ses?'session '+c.mx.ses:''].filter(Boolean).join(' · ')}
-    else if(c.k==='armed'){cls='bad';a=`Arrêt programmé dans ${c.n} s`;b='Accusé de réception du PC'}
+    const c=m.c,l=d.lat.get(m.id);let cls='ok',a,s='';
+    if(c.k==='cmd'){cls='cmd';a={ARRET:'Arrêt demandé',ANNULER:'Annulation demandée',ETAT:'Vérification demandée'}[c.c];s='Depuis '+c.src}
+    else if(c.k==='boot'){a=`${Le(b)} a démarré`;s='Écoute active, prêt à recevoir les ordres'}
+    else if(c.k==='etat'){a=`${Le(b)} répond : allumé`;s=[c.boot?'démarré '+dayWord(c.boot)+' à '+hm(c.boot):'',c.mx&&c.mx.cpu!=null?'processeur '+c.mx.cpu+' %':'',c.mx&&c.mx.ses?'session '+c.mx.ses:''].filter(Boolean).join(' · ')}
+    else if(c.k==='armed'){cls='bad';a=`Arrêt programmé dans ${c.n} s`;s='Accusé de réception '+du(b)}
     else if(c.k==='dup'){cls='warn';a='Arrêt déjà programmé'}
-    else if(c.k==='cancelled'){a='Arrêt annulé';b='Le PC reste allumé'}
+    else if(c.k==='cancelled'){a='Arrêt annulé';s=`${Le(b)} reste allumé`}
     else if(c.k==='nothing'){cls='warn';a='Aucun arrêt en cours'}
-    else if(c.k==='stale'){cls='warn';a=`Ordre ${c.c} ignoré`;b=`Reçu avec ${c.min} min de retard`}
-    else{cls='bad';a='Erreur signalée par le PC';b=m.message}
-    if(l!=null)b+=(b?' · ':'')+`réponse en ${l} s`;
+    else if(c.k==='stale'){cls='warn';a=`Ordre ${c.c} ignoré`;s=`Reçu avec ${c.min} min de retard`}
+    else{cls='bad';a='Erreur signalée par '+le(b);s=m.message}
+    if(l!=null)s+=(s?' · ':'')+`réponse en ${l} s`;
     const dd=new Date(m.time*1000),today=dd.toDateString()===new Date().toDateString();
-    return `<li class="ev"><time>${hm(m.time)}${today?'':`<small>${dd.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}</small>`}</time><i class="dot ${cls}"></i><p>${esc(a)}${b?`<small>${esc(b)}</small>`:''}</p></li>`;
+    return `<li class="ev"><time>${hm(m.time)}${today?'':`<small>${dd.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}</small>`}</time><i class="dot ${cls}"></i><p>${esc(a)}${s?`<small>${esc(s)}</small>`:''}</p></li>`;
   });
   $('log').innerHTML=rows.join('')||'<li class="empty">Aucun échange dans les 12 dernières heures.</li>';
   $('logCount').textContent=rows.length?`${rows.length} événement${rows.length>1?'s':''}`:'';
 }
+function drawFoot(){
+  $('keyMask').textContent=cur?cur.slice(0,7)+'…'+cur.slice(-4):'aucune';
+  $('forget').disabled=!cur;$('forget').textContent=Date.now()<forgetArm?'Confirmer le retrait':'Retirer cette machine';
+}
 
 function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
 function say(m){$('say').textContent=m}
-function openSetup(){$('setup').hidden=false;$('keyIn').value=key||'';$('keyErr').textContent='';setTimeout(()=>$('keyIn').focus(),50)}
-function setKey(v){key=v;try{localStorage.setItem(LS,v)}catch(_){}try{history.replaceState(null,'','#k='+v)}catch(_){location.hash='k='+v}}
-
+function openSetup(){$('setup').hidden=false;$('keyIn').value='';$('keyErr').textContent='';setTimeout(()=>$('keyIn').focus(),50)}
+function save(){
+  try{localStorage.setItem(LSK,JSON.stringify(keys));localStorage.setItem(LSC,cur)}catch(_){}
+  try{history.replaceState(null,'',keys.length?'#k='+keys.join(','):location.pathname)}catch(_){}
+}
+function restart(){if(es){es.close();es=null}opened=0;fleetSig=null;sig='';start()}
 async function start(){
-  if(!key){render(true);openSetup();return}
-  $('keyMask').textContent=key.slice(0,7)+'…'+key.slice(-4);
+  if(!keys.length){render(true);openSetup();return}
   loaded=false;render(true);
   await pull('12h');loaded=true;render(true);
   live();
-  const d=derive();
-  if(!['count','off','nonet'].includes(d.mode)&&(!d.alive||now()-d.alive.time>60))send('ETAT',{auto:true});
+  for(const k of keys){const d=derive(k);if(!['count','off','nonet'].includes(d.mode)&&!d.b.pending&&(!d.alive||now()-d.alive.time>60))send('ETAT',{auto:true,key:k})}
 }
 
 $('sw').addEventListener('click',()=>{
   if($('sw').disabled)return;
   if(Date.now()<uiArm){uiArm=0;clearTimeout(armT);say('Ordre d’arrêt envoyé.');send('ARRET');return}
   uiArm=Date.now()+6000;clearTimeout(armT);armT=setTimeout(()=>{uiArm=0;render(false)},6000);
-  say('Garde levée. Appuie à nouveau dans les 6 secondes pour arrêter le PC.');render(false);
+  say('Garde levée. Appuie à nouveau dans les 6 secondes pour arrêter la machine.');render(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&uiArm){uiArm=0;render(false)}});
+$('fleet').addEventListener('click',e=>{
+  const el=e.target.closest('.mc');if(!el)return;
+  if(el.dataset.add){openSetup();return}
+  if(el.dataset.k!==cur){cur=el.dataset.k;uiArm=0;save();render(true)}
+});
 $('check').addEventListener('click',()=>send('ETAT'));
 $('cancel').addEventListener('click',()=>send('ANNULER'));
-$('change').addEventListener('click',openSetup);
+$('addBtn').addEventListener('click',openSetup);
+$('setupX').addEventListener('click',()=>{$('setup').hidden=true});
 $('forget').addEventListener('click',()=>{
-  try{localStorage.removeItem(LS)}catch(_){}try{history.replaceState(null,'',location.pathname)}catch(_){}
-  if(es)es.close();es=null;key=null;msgs.clear();loaded=false;pending=null;$('keyMask').textContent='aucune';render(true);openSetup();
+  if(!cur)return;
+  if(Date.now()>forgetArm){forgetArm=Date.now()+4000;drawFoot();setTimeout(drawFoot,4100);return}
+  forgetArm=0;const k=cur;keys=keys.filter(x=>x!==k);delete box[k];cur=keys[0]||'';save();toast('Machine retirée de cet appareil.');restart();
 });
 $('copy').addEventListener('click',async()=>{
-  if(!key){openSetup();return}
-  const u=location.origin+location.pathname+'#k='+key;
-  try{await navigator.clipboard.writeText(u);toast('Lien copié. Ouvre-le sur l’autre appareil ; ne l’envoie jamais par messagerie.')}catch(_){toast(u)}
+  if(!keys.length){openSetup();return}
+  const u=location.origin+location.pathname+'#k='+keys.join(',');
+  try{await navigator.clipboard.writeText(u);toast('Lien copié, avec les clés de toutes les machines. Ouvre-le sur l’autre appareil ; ne l’envoie jamais par messagerie.')}catch(_){toast(u)}
 });
 $('setupF').addEventListener('submit',e=>{
   e.preventDefault();
-  const v=$('keyIn').value.trim().replace(/^.*[#&]k=/,'').replace(/^https?:\/\/ntfy\.sh\//,'').split(/[/?#&]/)[0];
-  if(!RE.test(v)){$('keyErr').textContent='Clé invalide : lettres, chiffres et tirets uniquement.';return}
-  setKey(v);$('setup').hidden=true;if(es)es.close();es=null;msgs.clear();opened=0;start();
+  const list=$('keyIn').value.trim().replace(/^.*[#&]k=/,'').replace(/^https?:\/\/ntfy\.sh\//,'').split(/[\s,]+/).map(x=>x.split(/[/?#&]/)[0]).filter(Boolean);
+  if(!list.length||list.some(x=>!RE.test(x))){$('keyErr').textContent='Clé invalide : lettres, chiffres et tirets uniquement.';return}
+  const nouv=list.filter(x=>!keys.includes(x));
+  if(!nouv.length){$('keyErr').textContent='Cette machine est déjà dans la console.';return}
+  keys.push(...nouv);cur=nouv[0];save();$('setup').hidden=true;restart();
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!key)return;
+  if(document.visibilityState!=='visible'||!keys.length)return;
   pull('1h').then(()=>render(true));if(!es||es.readyState===2)live();
 });
 setInterval(()=>{
   render(false);
-  const d=derive();
-  if(d.mode==='off'&&d.armed&&!tried.has(d.armed.id)&&!pending&&d.t>d.offAt+40&&d.t<d.offAt+900&&document.visibilityState==='visible'){tried.add(d.armed.id);send('ETAT',{auto:true,verify:d.armed.id})}
+  for(const k of keys){
+    const d=derive(k),b=d.b;
+    if(d.mode==='off'&&d.armed&&!b.tried.has(d.armed.id)&&!b.pending&&d.t>d.offAt+40&&d.t<d.offAt+900&&document.visibilityState==='visible'){b.tried.add(d.armed.id);send('ETAT',{auto:true,verify:d.armed.id,key:k})}
+  }
 },1000);
 if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)$('tip').hidden=false;
 
-const h=location.hash.match(/k=([-_A-Za-z0-9]{1,64})/);
-if(h){key=h[1];try{localStorage.setItem(LS,key)}catch(_){}}
-else{try{const v=localStorage.getItem(LS);if(v&&RE.test(v)){key=v;try{history.replaceState(null,'','#k='+v)}catch(_){}}}catch(_){}}
+const fromHash=((location.hash.match(/k=([-_A-Za-z0-9,]{1,400})/)||[])[1]||'').split(',').filter(x=>RE.test(x));
+let stored=[];
+try{const j=JSON.parse(localStorage.getItem(LSK)||'[]');if(Array.isArray(j))stored=j.filter(x=>RE.test(x))}catch(_){}
+try{const v=localStorage.getItem(LS1);if(v&&RE.test(v)&&!stored.includes(v))stored.push(v)}catch(_){}
+keys=[...new Set([...stored,...fromHash])];
+let choix='';try{choix=localStorage.getItem(LSC)||''}catch(_){}
+cur=fromHash.find(x=>!stored.includes(x))||(keys.includes(choix)?choix:keys[0]||'');
+if(keys.length)save();
 start();
 }
 </script>
