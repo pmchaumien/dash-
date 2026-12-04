@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1F2A44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Console PC">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-64.png">
+<title>Console PC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* VOICE  : poste de pilotage, sobre et précis ; une seule commande dangereuse, et elle est sous garde.
+   IDEA   : l'interrupteur général protégé d'un cockpit (capot rouge relevable) et son panneau de voyants.
+   PICTURE: l'interrupteur, grand, sur sa plaque vissée ; sa couronne devient le compte à rebours.
+   COLOUR and TYPE: palette du Western Cockpit (marine, papier, rouge, vert) ; Barlow Semi Condensed + Source Sans 3.
+   LAYOUT : barre d'instruments ; plaque et état côte à côte (empilés sur téléphone) ; frise 12 h ; journal. */
+:root{--paper:#F2F4F7;--surface:#FFFFFF;--sunk:#E9EDF3;--ink:#1F2A44;--text:#2A3348;--muted:#5D6779;--faint:#868FA0;--line:#D6DCE5;--line-2:#B7C0CE;--accent:#B03A2E;--ok:#2D6F51;--ok-soft:#DCEEE4;--warn:#8C600E;--bar:#1F2A44;--bar-fg:#F2F4F7;--bar-muted:#A9B3C6;--bar-line:#34406A;--bar-accent:#EF7E6E;--f-d:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--f-t:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0E1219;--surface:#161C27;--sunk:#1D2432;--ink:#DDE4F2;--text:#C9D1DF;--muted:#9AA4B6;--faint:#727D90;--line:#283143;--line-2:#3B465D;--accent:#E66D60;--ok:#63C495;--ok-soft:#173327;--warn:#E3B45C;--bar:#131A27;--bar-fg:#DDE4F2;--bar-muted:#8F9AAF;--bar-line:#2A3550;color-scheme:dark}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 var(--f-t);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--bar-accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:10;background:var(--bar);color:var(--bar-fg);padding-top:env(safe-area-inset-top,0px)}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.wordmark{font:700 15px/1.1 var(--f-d);letter-spacing:.16em;text-transform:uppercase}
+.brand-sub{font:500 14px/1.3 var(--f-d);letter-spacing:.04em;color:var(--bar-muted)}
+.bar-r{margin-left:auto;display:flex;align-items:center;gap:12px}
+.relay{display:inline-flex;align-items:center;gap:7px;font:600 13px/1 var(--f-d);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--bar-line);padding:6px 9px;border-radius:3px;color:var(--bar-muted);white-space:nowrap}
+.relay i{width:8px;height:8px;border-radius:50%;background:var(--bar-muted)}
+.relay[data-s=on] i{background:#63C495}.relay[data-s=off] i{background:var(--bar-accent)}
+.clock{font:600 24px/1 var(--f-d);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+@media (max-width:520px){.relay b,.brand-sub{display:none}.clock{font-size:21px}}
+</style>
+<header class="bar"><div class="bar-in">
+  <div><div class="wordmark">Console PC</div><div class="brand-sub" id="sub">Arrêt à distance</div></div>
+  <div class="bar-r"><span class="relay" id="relay" data-s="wait" title="Connexion…"><i></i><b>Connexion…</b></span><span class="clock" id="clock">--:--:--</span></div>
+</div></header>
+
+<main class="wrap">
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.deck{display:grid;gap:18px 24px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"plate head" "plate side";align-items:start}
+@media (max-width:860px){.deck{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "plate" "side"}}
+.head{grid-area:head}
+.lbl{font:700 13px/1 var(--f-d);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.state{font:600 clamp(36px,5.4vw,52px)/1.05 var(--f-d);color:var(--ink);margin:8px 0 0;text-wrap:balance;font-variant-numeric:tabular-nums}
+.state-sub{font-size:17px;color:var(--muted);margin:6px 0 0;max-width:60ch}
+</style>
+<div class="deck">
+<section class="head">
+  <div class="lbl">État du PC</div>
+  <h1 class="state" id="state">Connexion…</h1>
+  <p class="state-sub" id="stateSub">Lecture du canal.</p>
+</section>
+
+<style>
+.plate{grid-area:plate;align-self:stretch;position:relative;background:var(--bar);color:var(--bar-fg);border:1px solid var(--bar-line);border-radius:12px;padding:30px 20px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -24px rgba(14,18,25,.6)}
+.screw{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7b86a3,#2a3352 75%)}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:1px;background:rgba(0,0,0,.5);transform:rotate(35deg)}
+.s1{top:11px;left:11px}.s2{top:11px;right:11px}.s3{bottom:11px;left:11px}.s4{bottom:11px;right:11px}
+.sw{position:relative;display:block;width:min(66vw,270px);aspect-ratio:1;border:0;background:none;padding:0;border-radius:50%;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.sw:disabled{cursor:default}
+.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .tr{stroke:var(--bar-line)}
+.ring .pg{stroke:var(--bar-accent);stroke-linecap:round;stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset .95s linear}
+.sw[data-ui=busy] .ring{animation:spin 1.1s linear infinite}
+.sw[data-ui=busy] .pg{stroke-dashoffset:216.8;transition:none}
+@keyframes spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.cap{position:absolute;inset:13%;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 50% 32%,#d0574a,#9b2f24 62%,#7d241b);box-shadow:0 9px 0 #5c1a13,0 16px 26px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.28);transition:transform .12s,box-shadow .2s,filter .3s}
+.cap svg{width:36%;height:36%}
+.sw[data-ui=armed] .cap{box-shadow:0 9px 0 #5c1a13,0 0 0 7px rgba(239,126,110,.3),0 0 42px rgba(239,126,110,.6),inset 0 2px 0 rgba(255,255,255,.28)}
+.sw:not(:disabled):active .cap{transform:translateY(6px);box-shadow:0 3px 0 #5c1a13,0 6px 12px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.2)}
+.sw[data-ui=off] .cap{filter:grayscale(1) brightness(.55)}
+.num{display:none;font:700 clamp(54px,15vw,88px)/1 var(--f-d);font-variant-numeric:tabular-nums}
+.sw[data-ui=count] .num{display:block}.sw[data-ui=count] .cap svg{display:none}
+.guard{position:absolute;inset:5%;border-radius:24px;transform-origin:50% 0;transform:perspective(700px) rotateX(0deg);transition:transform .5s cubic-bezier(.2,.9,.25,1),opacity .3s;display:grid;place-items:end center;padding-bottom:11%;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(239,126,110,.4) 0 14px,rgba(176,58,46,.32) 14px 28px);border:2px solid rgba(239,126,110,.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 10px 22px rgba(0,0,0,.35)}
+.guard span{font:700 13px/1 var(--f-d);letter-spacing:.2em;text-transform:uppercase;background:rgba(19,26,39,.85);padding:7px 10px;border-radius:3px}
+.sw[data-ui=armed] .guard{transform:perspective(700px) rotateX(-78deg)}
+.sw[data-ui=count] .guard,.sw[data-ui=off] .guard,.sw[data-ui=busy] .guard{opacity:0}
+.placard{font:700 14px/1 var(--f-d);letter-spacing:.22em;text-transform:uppercase;border:1px solid var(--bar-line);padding:8px 12px;border-radius:3px;background:rgba(255,255,255,.03)}
+.hint{margin:0;font:500 16px/1.35 var(--f-d);letter-spacing:.03em;color:var(--bar-muted);text-align:center;min-height:2.7em;max-width:32ch;text-wrap:balance}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.plate .row .btn{flex:1 1 9.5em;max-width:15em;padding:0 12px}
+@media (max-width:520px){.plate .btn{letter-spacing:.05em}}
+.btn{min-height:46px;padding:0 18px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:700 14px/1 var(--f-d);letter-spacing:.1em;text-transform:uppercase}
+.plate .btn{background:transparent;border-color:var(--bar-line);color:var(--bar-fg)}
+.plate .btn.hot{border-color:var(--bar-accent);background:rgba(239,126,110,.2)}
+.btn:disabled{opacity:.45;cursor:default}
+</style>
+<section class="plate" aria-label="Commande d'arrêt">
+  <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+  <button class="sw" id="sw" data-ui="guarded" aria-describedby="hint" disabled>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="46"/><circle class="pg" id="pg" cx="50" cy="50" r="46"/></svg>
+    <span class="cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="num" id="num"></span></span>
+    <span class="guard" aria-hidden="true"><span>Garde</span></span>
+  </button>
+  <div class="placard">Coupure générale</div>
+  <p class="hint" id="hint">Lève la garde, puis appuie pour arrêter le PC.</p>
+  <div class="row"><button class="btn" id="check" disabled>Vérifier l’état</button><button class="btn" id="cancel" disabled>Annuler l’arrêt</button></div>
+</section>
+
+<style>
+.side{grid-area:side;display:grid;gap:14px}
+.ann{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px;border-radius:9px;background:#131A27;border:1px solid #2A3550}
+.lamp{min-height:52px;display:grid;place-items:center;text-align:center;padding:6px 4px;border-radius:4px;background:#1A2234;color:#5a6682;border:1px solid #27314a;font:700 13px/1.15 var(--f-d);letter-spacing:.09em;text-transform:uppercase}
+.lamp[data-on=ok]{background:#123526;color:#86e3b3;border-color:#2D6F51;box-shadow:inset 0 0 16px rgba(99,196,149,.35)}
+.lamp[data-on=warn]{background:#3a2b0b;color:#f4c76e;border-color:#8C600E;box-shadow:inset 0 0 16px rgba(227,180,92,.3)}
+.lamp[data-on=bad]{background:#3d1612;color:#ffa194;border-color:#B03A2E;box-shadow:inset 0 0 16px rgba(239,126,110,.38)}
+.lamp[data-on=info]{background:#26324f;color:#eef2fa;border-color:#5a6a96;box-shadow:inset 0 0 14px rgba(221,228,242,.2)}
+.lamp[data-blink]{animation:blink 1s steps(2,end) infinite}
+@keyframes blink{50%{opacity:.4}}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.fact{background:var(--surface);padding:12px 14px}
+.fact dt{font:700 13px/1 var(--f-d);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fact dd{margin:7px 0 0;font:600 20px/1.15 var(--f-d);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fact dd small{display:block;margin-top:3px;font:400 14px/1.3 var(--f-t);color:var(--faint)}
+.meters{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:14px 16px;display:grid;gap:11px}
+.mh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.mh b{font:700 13px/1 var(--f-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.mh span{font-size:14px;color:var(--faint)}
+.meter{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;align-items:center;gap:10px}
+.meter em{font:600 15px/1.1 var(--f-d);font-style:normal;color:var(--muted)}
+.trk{height:10px;background:var(--sunk);border-radius:5px;overflow:hidden}
+.fil{height:100%;width:0;background:var(--ink);border-radius:5px;transition:width .6s}
+.fil.hot{background:var(--accent)}
+.meter output{text-align:right;font:600 16px/1 var(--f-d);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{margin:0;font-size:14.5px;color:var(--muted)}
+.note b{color:var(--ink)}
+@media (max-width:420px){.facts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="side">
+  <div class="ann" aria-label="Voyants">
+    <span class="lamp" id="l-on">En ligne</span><span class="lamp" id="l-arm">Arrêt programmé</span><span class="lamp" id="l-off">Éteint</span>
+    <span class="lamp" id="l-silent">Sans réponse</span><span class="lamp" id="l-ses">Session ouverte</span><span class="lamp" id="l-relay">Relais</span>
+  </div>
+  <dl class="facts" id="facts"></dl>
+  <div class="meters" id="meters"></div>
+</section>
+</div>
+
+<style>
+.ph{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:32px 0 9px}
+.h2{font:700 15px/1.2 var(--f-d);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0}
+.ph span{font-size:14.5px;color:var(--faint)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:9px}
+.ruler{position:relative;height:96px;margin:0 18px}
+.tick{position:absolute;top:22px;bottom:18px;border-left:1px solid var(--line)}
+.tick b{position:absolute;top:-19px;left:0;transform:translateX(-50%);font:500 13px/1 var(--f-d);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:900px){.tick.odd b{display:none}}
+@media (max-width:600px){.tick.q b{display:none}}
+.seg{position:absolute;top:42px;height:22px;background:var(--ok);border-radius:3px}
+.seg.unk{background:repeating-linear-gradient(135deg,var(--ok-soft) 0 5px,transparent 5px 10px);border:1px solid var(--ok)}
+.mk{position:absolute;top:34px;height:38px;width:3px;margin-left:-1.5px;background:var(--accent);border-radius:2px}
+.mk.boot{top:26px;height:10px;width:10px;margin-left:-5px;border-radius:50%;background:var(--ok)}
+.needle{position:absolute;top:22px;bottom:0;right:-1px;width:2px;background:var(--accent)}
+.needle i{position:absolute;bottom:0;right:6px;font:600 13px/1 var(--f-d);font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 18px;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--ok)}
+.legend i.u{background:repeating-linear-gradient(135deg,var(--ok-soft) 0 3px,transparent 3px 6px);border:1px solid var(--ok)}
+.legend i.a{width:3px;background:var(--accent)}.legend i.b{width:10px;border-radius:50%}
+</style>
+<div class="ph"><h2 class="h2">Alimentation · 12 dernières heures</h2><span id="uptime"></span></div>
+<div class="panel">
+  <div class="ruler" id="ruler"></div>
+  <div class="legend"><span><i></i>Allumé</span><span><i class="u"></i>Sans nouvelles</span><span><i class="a"></i>Arrêt demandé</span><span><i class="b"></i>Démarrage</span></div>
+</div>
+
+<style>
+.log{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:3.4em 12px minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:12px 18px;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.ev time{font:600 17px/1.1 var(--f-d);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev time small{display:block;font:500 13px/1.2 var(--f-d);color:var(--faint)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--faint);align-self:center}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--accent)}.dot.warn{background:var(--warn)}.dot.cmd{background:var(--ink)}
+.ev p{margin:0;font-weight:600;color:var(--ink)}
+.ev p small{display:block;font-weight:400;font-size:14.5px;color:var(--muted)}
+.empty{padding:18px;color:var(--muted)}
+</style>
+<div class="ph"><h2 class="h2">Journal</h2><span id="logCount"></span></div>
+<div class="panel"><ol class="log" id="log"><li class="empty">Lecture du canal…</li></ol></div>
+
+<style>
+.foot{margin-top:28px;display:grid;gap:12px;font-size:15px;color:var(--muted)}
+.foot p{margin:0}
+.foot .row{justify-content:flex-start;align-items:center}
+.kbd{font:600 16px/1 var(--f-d);letter-spacing:.04em;color:var(--ink)}
+.tip{padding:12px 14px;border:1px dashed var(--line-2);border-radius:8px}
+</style>
+<footer class="foot">
+  <p>Le PC consulte le canal toutes les 15 secondes. Un ordre qu’il n’a pas lu dans les 3 minutes est ignoré : pas d’arrêt surprise au démarrage suivant. Relais : ntfy.sh.</p>
+  <p class="tip" id="tip" hidden>Pour l’avoir en icône sur l’iPhone : bouton Partager de Safari, puis « Sur l’écran d’accueil ».</p>
+  <div class="row"><span>Clé du canal : <span class="kbd" id="keyMask">aucune</span></span><button class="btn" id="copy">Copier le lien d’installation</button><button class="btn" id="change">Changer la clé</button><button class="btn" id="forget">Oublier sur cet appareil</button></div>
+</footer>
+<noscript><p>Cette console a besoin de JavaScript.</p></noscript>
+</main>
+
+<style>
+.setup{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,18,25,.74)}
+.setup[hidden]{display:none}
+.card{width:min(470px,100%);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h2{font:600 28px/1.1 var(--f-d);color:var(--ink);margin:0 0 8px}
+.card p{margin:0 0 12px;color:var(--muted)}
+.card input{width:100%;min-height:48px;padding:0 12px;font:16px/1 var(--f-t);color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:6px}
+.card .btn{width:100%;margin-top:4px;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.card .err{color:var(--accent);min-height:1.5em;margin:8px 0 4px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;width:max-content;max-width:min(92vw,540px);background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:8px;font-size:15.5px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.toast[hidden]{display:none}
+</style>
+<div class="setup" id="setup" hidden role="dialog" aria-modal="true" aria-labelledby="setupT">
+  <form class="card" id="setupF">
+    <h2 id="setupT">Relier la console au PC</h2>
+    <p>Colle la clé du canal : elle commence par « ad- ». Elle reste sur cet appareil ; la page publique n’en contient aucune.</p>
+    <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ad-…" aria-label="Clé du canal">
+    <p class="err" id="keyErr"></p>
+    <button class="btn" type="submit">Enregistrer sur cet appareil</button>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<p class="sr" id="say" aria-live="assertive"></p>
+
+<script>
+{
+const S='https://ntfy.sh',RE=/^[-_A-Za-z0-9]{1,64}$/,LS='console-pc-cle',C=289.03;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const now=()=>Date.now()/1000;
+const msgs=new Map();
+let key=null,es=null,opened=0,relay='wait',net=true,loaded=false,pc='',pending=null,silentAt=0,confirmed='',uiArm=0,armT=null,toastT=null,sig='';
+const tried=new Set();
+const CMD={ARRET:'ARRET',STOP:'ARRET',ANNULER:'ANNULER',CANCEL:'ANNULER',ETAT:'ETAT',STATUS:'ETAT'};
+const REPLY={ARRET:['armed','dup','error','stale'],ANNULER:['cancelled','nothing','error','stale'],ETAT:['etat','error','stale']};
+const NAME={ARRET:'Arrêt',ANNULER:'Annulation',ETAT:'Vérification'};
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase();
+const num=s=>parseFloat(String(s).replace(',','.'));
+const hm=s=>new Date(s*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const hms=s=>new Date(s*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function dayWord(s){const d=new Date(s*1000),n=new Date(),y=new Date();y.setDate(n.getDate()-1);return d.toDateString()===n.toDateString()?'aujourd’hui':d.toDateString()===y.toDateString()?'hier':'le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}
+function dur(x){x=Math.max(0,Math.round(x));if(x<60)return x+' s';const m=Math.floor(x/60);if(m<60)return m+' min';const h=Math.floor(m/60);if(h<48)return h+' h '+String(m%60).padStart(2,'0');return Math.floor(h/24)+' j '+(h%24)+' h'}
+const ago=s=>'il y a '+dur(now()-s);
+
+function classify(m){
+  const t=String(m.message||''),c=CMD[norm(t)];let r;
+  if(c)return{k:'cmd',c,src:m.title==='Console'?'la console':m.title==='Test installation'?'le test d’installation':'le raccourci'};
+  if(/^En ligne/.test(t))return{k:'boot'};
+  if(/^Allum/.test(t))return{k:'etat',boot:bootOf(t,m.time),mx:measures(t)};
+  if((r=t.match(/^Arr[eê]t dans (\d+) s/)))return{k:'armed',n:+r[1]};
+  if(/^Un arr[eê]t est d/.test(t))return{k:'dup'};
+  if(/^Arr[eê]t annul/.test(t))return{k:'cancelled'};
+  if(/^Aucun arr/.test(t))return{k:'nothing'};
+  if((r=t.match(/^Commande (\w+) re.ue avec (\d+) min/)))return{k:'stale',c:r[1],min:+r[2]};
+  if(/^[ÉE]chec/.test(t))return{k:'error'};
+  return{k:'other'};
+}
+function bootOf(t,ts){
+  const r=t.match(/le (\d{2})\/(\d{2}) [àa] (\d{2})h(\d{2})/);if(!r)return null;
+  const ref=new Date(ts*1000);let y=ref.getFullYear();if(+r[2]-1>ref.getMonth())y--;
+  return new Date(y,+r[2]-1,+r[1],+r[3],+r[4]).getTime()/1000;
+}
+function measures(t){
+  const o={};let r;
+  if((r=t.match(/Processeur (\d+) ?%/)))o.cpu=+r[1];
+  if((r=t.match(/M[ée]moire (\d+) ?% \(([\d.,]+) ?\/ ?([\d.,]+) Go\)/))){o.mem=+r[1];o.mu=num(r[2]);o.mt=num(r[3])}
+  if((r=t.match(/Disque C: ([\d.,]+) Go libres sur ([\d.,]+) Go/))){o.df=num(r[1]);o.dt=num(r[2])}
+  if((r=t.match(/Session\s*: ([^·\n]+?)(?: · ([^\n]+))?$/m))){o.ses=r[1].trim();if(r[2])o.os=r[2].trim()}
+  return Object.keys(o).length?o:null;
+}
+
+function add(m){
+  if(!m||m.event!=='message'||!m.id||msgs.has(m.id))return false;
+  m.c=classify(m);msgs.set(m.id,m);
+  if(m.c.k!=='cmd'&&m.c.k!=='other'&&m.title)pc=m.title;
+  if(pending&&m.c.k!=='cmd'&&REPLY[pending.cmd].includes(m.c.k)&&m.time>=pending.t0-2)answered(m);
+  return true;
+}
+function answered(m){
+  const p=pending,k=m.c.k;pending=null;clearTimeout(p.timer);silentAt=0;
+  if(k==='armed')toast(`Le PC a accusé réception : arrêt dans ${m.c.n} s.`);
+  else if(k==='dup')toast('Un arrêt était déjà programmé.');
+  else if(k==='cancelled')toast('Arrêt annulé : le PC reste allumé.');
+  else if(k==='nothing')toast('Aucun arrêt n’était en cours.');
+  else if(k==='etat'&&p.verify)toast('Le PC répond encore : l’arrêt n’a pas eu lieu.');
+  else if(k==='etat'&&!p.auto)toast('Le PC répond : il est allumé.');
+  else if(k==='stale'||k==='error')toast(m.message);
+}
+function timeout(){
+  const p=pending;pending=null;if(!p)return;silentAt=now();
+  if(p.verify)confirmed=p.verify;
+  else if(p.cmd==='ETAT'){if(!p.auto)toast('Pas de réponse : le PC est éteint, en veille ou hors ligne.')}
+  else toast('Pas d’accusé du PC. S’il est éteint ou hors ligne, l’ordre expirera de lui-même dans 3 min.');
+  render(true);
+}
+async function send(cmd,o={}){
+  if(!key){openSetup();return}
+  if(pending)clearTimeout(pending.timer);
+  pending={cmd,t0:now(),auto:!!o.auto,verify:o.verify||'',timer:setTimeout(timeout,(cmd==='ETAT'?30:40)*1000)};
+  render(true);
+  try{
+    const r=await fetch(`${S}/${key}?title=Console&tags=control_knobs`,{method:'POST',body:cmd});
+    if(!r.ok)throw new Error(String(r.status));
+    const j=await r.json();if(pending&&pending.cmd===cmd)pending.t0=j.time;add(j);net=true;
+  }catch(e){
+    if(pending){clearTimeout(pending.timer);pending=null}
+    net=false;setRelay('off');
+    if(!o.auto)toast(e.message==='429'?'Relais saturé : réessaie dans une minute.':'Envoi impossible : pas de connexion au relais.');
+  }
+  render(true);
+}
+async function pull(since){
+  try{
+    const r=await fetch(`${S}/${key}/json?poll=1&since=${since}`);
+    if(!r.ok)throw new Error(String(r.status));
+    for(const l of (await r.text()).split('\n'))if(l.trim()){try{add(JSON.parse(l))}catch(_){}}
+    net=true;return true;
+  }catch(e){net=false;setRelay('off');return false}
+}
+function live(){
+  if(es)es.close();
+  try{
+    es=new EventSource(`${S}/${key}/sse`);
+    es.onopen=()=>{setRelay('on');net=true;if(opened++)pull('1h').then(()=>render(true))};
+    es.onerror=()=>setRelay(es&&es.readyState===2?'off':'wait');
+    es.onmessage=e=>{try{if(add(JSON.parse(e.data)))render(true)}catch(_){}};
+  }catch(e){setRelay('off')}
+}
+function setRelay(s){
+  relay=s;const r=$('relay'),t=s==='on'?'Relais connecté':s==='off'?'Relais coupé':'Connexion…';
+  r.dataset.s=s;r.title=t;r.setAttribute('aria-label',t);r.querySelector('b').textContent=t;lamp('l-relay',s==='on'?'ok':s==='off'?'bad':'');
+}
+function lamp(id,v,blink){const e=$(id);if(v)e.dataset.on=v;else delete e.dataset.on;if(blink)e.dataset.blink='';else delete e.dataset.blink}
+
+function derive(){
+  const t=now(),L=[...msgs.values()].sort((a,b)=>a.time-b.time),lat=new Map(),open=[];
+  let alive=null,boot=null,mx=null,mxAt=0,armed=null,last=null,lastN=60;
+  for(const m of L){
+    const c=m.c;if(c.k==='other')continue;
+    if(c.k==='cmd'){last={m,r:null};open.push(last);continue}
+    const o=open.find(x=>!x.r&&m.time>=x.m.time-1&&m.time-x.m.time<=120&&REPLY[x.m.c.c].includes(c.k));
+    if(o){o.r=m;lat.set(m.id,Math.max(0,Math.round(m.time-o.m.time)))}
+    alive=m;
+    if(c.k==='boot'){boot=m.time;armed=null}
+    else if(c.k==='etat'){if(c.boot)boot=c.boot;if(c.mx){mx=c.mx;mxAt=m.time}}
+    else if(c.k==='armed'){armed={t:m.time,n:c.n,id:m.id};lastN=c.n}
+    else if(c.k==='cancelled'||c.k==='nothing')armed=null;
+  }
+  let offAt=armed?armed.t+armed.n:0;
+  if(armed&&alive&&alive.time>offAt+5){armed=null;offAt=0}
+  let mode;
+  if(!key)mode='nokey';
+  else if(!loaded)mode='loading';
+  else if(armed&&t<offAt)mode='count';
+  else if(armed)mode='off';
+  else if(pending&&pending.cmd==='ARRET')mode='sending';
+  else if(pending&&pending.cmd==='ETAT')mode='checking';
+  else if(!net&&!msgs.size)mode='nonet';
+  else if(silentAt&&(!alive||silentAt>alive.time))mode='silent';
+  else if(alive&&t-alive.time<1200)mode='online';
+  else if(alive)mode='stale';
+  else mode='unknown';
+  return{t,L,lat,mode,alive,boot,mx,mxAt,armed,offAt,last,lastN};
+}
+
+function render(full){
+  const d=derive(),t=d.t;
+  $('clock').textContent=hms(t);
+  let h,s;
+  switch(d.mode){
+    case 'nokey':h='Clé manquante';s='Relie la console au PC avec la clé du canal.';break;
+    case 'loading':h='Connexion…';s='Lecture du canal.';break;
+    case 'nonet':h='Hors connexion';s='Le relais ne répond pas depuis cet appareil.';break;
+    case 'count':h=`Arrêt dans ${Math.max(0,Math.ceil(d.offAt-t))} s`;s=`Ordre accusé à ${hms(d.armed.t)}. Annule si quelqu’un travaille dessus.`;break;
+    case 'off':h='Éteint';s=`Depuis ${hm(d.offAt)}`+(confirmed===d.armed.id?' · vérifié, plus de réponse.':pending&&pending.verify?' · vérification…':'.');break;
+    case 'sending':h='Ordre envoyé…';s='Le PC le lit dans les 15 secondes.';break;
+    case 'checking':h='Vérification…';s='Le PC répond en 15 secondes au plus s’il est allumé.';break;
+    case 'silent':h='Sans réponse';s='Éteint, en veille ou hors ligne'+(d.alive?` · dernier contact ${ago(d.alive.time)}`:'')+'.';break;
+    case 'online':h='En ligne';s=d.boot?`Allumé depuis ${dur(t-d.boot)} · démarré ${dayWord(d.boot)} à ${hm(d.boot)}.`:`Dernier contact ${ago(d.alive.time)}.`;break;
+    case 'stale':h='À vérifier';s=`Dernier contact ${ago(d.alive.time)}.`;break;
+    default:h='Inconnu';s='Aucun échange récent sur le canal.';
+  }
+  $('state').textContent=h;$('stateSub').textContent=s;
+  if(pc)$('sub').textContent=pc+' · arrêt à distance';
+
+  const sw=$('sw'),armedUi=Date.now()<uiArm,blocked=['nokey','loading','nonet'].includes(d.mode);
+  let ui='guarded',hint='Lève la garde, puis appuie pour arrêter le PC.';
+  if(d.mode==='count'){ui='count';hint='Extinction programmée : les applications seront fermées de force à zéro.'}
+  else if(d.mode==='off'){ui='off';hint='PC éteint. Le rallumage se fait sur place.'}
+  else if(d.mode==='sending'){ui='busy';hint='Ordre envoyé, en attente du PC.'}
+  else if(blocked)hint=d.mode==='nokey'?'Relie d’abord la console au PC.':'En attente du relais.';
+  else if(armedUi){ui='armed';hint='Garde levée : appuie pour arrêter le PC.'}
+  sw.dataset.ui=ui;sw.disabled=blocked||['count','off','busy'].includes(ui);
+  sw.setAttribute('aria-label',ui==='armed'?'Arrêter le PC maintenant':ui==='count'?'Arrêt programmé':ui==='off'?'PC éteint':'Lever la garde de l’interrupteur d’arrêt');
+  $('hint').textContent=hint;
+  const frac=d.mode==='count'?Math.max(0,(d.offAt-t)/d.armed.n):0;
+  $('pg').style.strokeDashoffset=ui==='busy'?'':String(ui==='armed'?0:ui==='count'?C*(1-frac):C);
+  $('num').textContent=d.mode==='count'?Math.max(0,Math.ceil(d.offAt-t)):'';
+  const busy=pending?pending.cmd:'';
+  $('check').disabled=!key||!!pending;$('check').textContent=busy==='ETAT'&&!pending.auto?'Vérification…':'Vérifier l’état';
+  $('cancel').disabled=!key||busy==='ANNULER';$('cancel').textContent=busy==='ANNULER'?'Annulation…':'Annuler l’arrêt';
+  $('cancel').classList.toggle('hot',d.mode==='count');
+
+  lamp('l-on',['online','count'].includes(d.mode)?'ok':'');
+  lamp('l-arm',d.mode==='count'?'bad':d.mode==='sending'?'warn':'',d.mode==='count');
+  lamp('l-off',d.mode==='off'?'info':'');
+  lamp('l-silent',d.mode==='silent'?'warn':'');
+  lamp('l-ses',d.mx&&d.mx.ses==='ouverte'&&t-d.mxAt<1800&&['online','count','stale','checking'].includes(d.mode)?'warn':'');
+
+  const g=d.L.length+'|'+d.mode+'|'+Math.floor(t/30)+'|'+(pending?pending.cmd:'');
+  if(full||g!==sig){sig=g;drawFacts(d);drawMeters(d);drawRuler(d);drawLog(d)}
+}
+
+function drawFacts(d){
+  const lats=[...d.lat.values()],avg=lats.length?Math.round(lats.reduce((a,b)=>a+b,0)/lats.length):null;
+  const F=[
+    ['Machine',pc||'PC',d.mx&&d.mx.os||'Windows'],
+    ['Démarré',d.boot?hm(d.boot):'—',d.boot?dayWord(d.boot):'pas encore connu'],
+    ['Dernier contact',d.alive?hm(d.alive.time):'—',d.alive?ago(d.alive.time):'aucun en 12 h'],
+    ['Dernier ordre',d.last?NAME[d.last.m.c.c]+' · '+hm(d.last.m.time):'—',d.last?(d.last.r?`accusé en ${Math.round(d.last.r.time-d.last.m.time)} s`:pending?'en attente du PC':'sans accusé'):'aucun en 12 h'],
+    ['Réponse moyenne',avg!=null?avg+' s':'—',lats.length?`sur ${lats.length} échange${lats.length>1?'s':''}`:'aucun échange'],
+    ['Délai d’arrêt',d.lastN+' s','puis fermeture forcée des applications']];
+  $('facts').innerHTML=F.map(([a,b,c])=>`<div class="fact"><dt>${a}</dt><dd>${esc(b)}<small>${esc(c)}</small></dd></div>`).join('');
+}
+function meter(n,p,v){return `<div class="meter"><em>${n}</em><div class="trk"><div class="fil${p>=85?' hot':''}" style="width:${p==null?0:Math.min(100,Math.max(0,p))}%"></div></div><output>${esc(v)}</output></div>`}
+function drawMeters(d){
+  const x=d.mx,M=$('meters');
+  if(!x){M.innerHTML='<div class="mh"><b>Mesures du PC</b></div><p class="note">Processeur, mémoire, disque et session Windows s’afficheront ici après la mise à jour de l’agent (relancer installer.cmd sur le PC), puis à chaque vérification.</p>';return}
+  const dp=x.dt?Math.round(100*(x.dt-x.df)/x.dt):null,f=v=>String(Math.round(v*10)/10).replace('.',',');
+  M.innerHTML=`<div class="mh"><b>Mesures du PC</b><span>relevées à ${hm(d.mxAt)}</span></div>`
+    +meter('Processeur',x.cpu,x.cpu!=null?x.cpu+' %':'—')
+    +meter('Mémoire',x.mem,x.mem!=null?x.mem+' %'+(x.mt?` · ${f(x.mu)}/${Math.round(x.mt)} Go`:''):'—')
+    +meter('Disque C:',dp,x.df!=null?Math.round(x.df)+' Go libres':'—')
+    +`<p class="note">Session Windows : <b>${esc(x.ses||'inconnue')}</b>${x.ses==='ouverte'?' · quelqu’un travaille peut-être dessus.':''}</p>`;
+}
+function drawRuler(d){
+  const t=d.t,from=t-43200,P=x=>Math.max(0,Math.min(100,(x-from)/432)),segs=[];
+  let on=null,offAt=0,seen=null;
+  for(const m of d.L){
+    const c=m.c;if(c.k==='cmd'||c.k==='other')continue;
+    if(offAt&&m.time>=offAt){segs.push([on,offAt,0]);on=null;offAt=0}
+    if(c.k==='boot'){if(on!==null)segs.push([on,seen,1]);on=m.time;offAt=0}
+    else{if(on===null)on=c.k==='etat'&&c.boot?c.boot:from;if(c.k==='armed')offAt=m.time+c.n;if(c.k==='cancelled'||c.k==='nothing')offAt=0}
+    seen=m.time;
+  }
+  if(on!==null){
+    if(offAt&&t>=offAt)segs.push([on,offAt,0]);
+    else if(['online','count','checking','sending'].includes(d.mode))segs.push([on,t,0]);
+    else{segs.push([on,seen,0]);segs.push([seen,t,1])}
+  }
+  let h='';const z=new Date(from*1000);z.setMinutes(0,0,0);let x=z.getTime()/1000;if(x<from)x+=3600;
+  for(;x<=t;x+=3600){const H=new Date(x*1000).getHours();h+=`<div class="tick${H%2?' odd':''}${H%4?' q':''}" style="left:${P(x)}%"><b>${String(H).padStart(2,'0')} h</b></div>`}
+  for(const [a,b,u] of segs){if(b<=from)continue;h+=`<div class="seg${u?' unk':''}" style="left:${P(a)}%;width:${Math.max(.4,P(b)-P(a))}%"></div>`}
+  for(const m of d.L){
+    if(m.time<from)continue;
+    if(m.c.k==='cmd'&&m.c.c==='ARRET')h+=`<div class="mk" style="left:${P(m.time)}%" title="Arrêt demandé à ${hm(m.time)}"></div>`;
+    else if(m.c.k==='boot')h+=`<div class="mk boot" style="left:${P(m.time)}%" title="Démarrage à ${hm(m.time)}"></div>`;
+  }
+  $('ruler').innerHTML=h+`<div class="needle"><i>${hm(t)}</i></div>`;
+  const onSec=segs.filter(s=>!s[2]).reduce((a,[p,q])=>a+Math.max(0,Math.min(q,t)-Math.max(p,from)),0);
+  $('uptime').textContent=d.L.length?`Allumé ${dur(onSec)} sur les 12 dernières heures`:'';
+}
+function drawLog(d){
+  const rows=d.L.filter(m=>m.c.k!=='other').slice(-40).reverse().map(m=>{
+    const c=m.c,l=d.lat.get(m.id);let cls='ok',a,b='';
+    if(c.k==='cmd'){cls='cmd';a={ARRET:'Arrêt demandé',ANNULER:'Annulation demandée',ETAT:'Vérification demandée'}[c.c];b='Depuis '+c.src}
+    else if(c.k==='boot'){a='PC démarré';b='Écoute active, prêt à recevoir les ordres'}
+    else if(c.k==='etat'){a='Le PC répond : allumé';b=[c.boot?'démarré '+dayWord(c.boot)+' à '+hm(c.boot):'',c.mx&&c.mx.cpu!=null?'processeur '+c.mx.cpu+' %':'',c.mx&&c.mx.ses?'session '+c.mx.ses:''].filter(Boolean).join(' · ')}
+    else if(c.k==='armed'){cls='bad';a=`Arrêt programmé dans ${c.n} s`;b='Accusé de réception du PC'}
+    else if(c.k==='dup'){cls='warn';a='Arrêt déjà programmé'}
+    else if(c.k==='cancelled'){a='Arrêt annulé';b='Le PC reste allumé'}
+    else if(c.k==='nothing'){cls='warn';a='Aucun arrêt en cours'}
+    else if(c.k==='stale'){cls='warn';a=`Ordre ${c.c} ignoré`;b=`Reçu avec ${c.min} min de retard`}
+    else{cls='bad';a='Erreur signalée par le PC';b=m.message}
+    if(l!=null)b+=(b?' · ':'')+`réponse en ${l} s`;
+    const dd=new Date(m.time*1000),today=dd.toDateString()===new Date().toDateString();
+    return `<li class="ev"><time>${hm(m.time)}${today?'':`<small>${dd.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})}</small>`}</time><i class="dot ${cls}"></i><p>${esc(a)}${b?`<small>${esc(b)}</small>`:''}</p></li>`;
+  });
+  $('log').innerHTML=rows.join('')||'<li class="empty">Aucun échange dans les 12 dernières heures.</li>';
+  $('logCount').textContent=rows.length?`${rows.length} événement${rows.length>1?'s':''}`:'';
+}
+
+function toast(m){const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},6000)}
+function say(m){$('say').textContent=m}
+function openSetup(){$('setup').hidden=false;$('keyIn').value=key||'';$('keyErr').textContent='';setTimeout(()=>$('keyIn').focus(),50)}
+function setKey(v){key=v;try{localStorage.setItem(LS,v)}catch(_){}try{history.replaceState(null,'','#k='+v)}catch(_){location.hash='k='+v}}
+
+async function start(){
+  if(!key){render(true);openSetup();return}
+  $('keyMask').textContent=key.slice(0,7)+'…'+key.slice(-4);
+  loaded=false;render(true);
+  await pull('12h');loaded=true;render(true);
+  live();
+  const d=derive();
+  if(!['count','off','nonet'].includes(d.mode)&&(!d.alive||now()-d.alive.time>60))send('ETAT',{auto:true});
+}
+
+$('sw').addEventListener('click',()=>{
+  if($('sw').disabled)return;
+  if(Date.now()<uiArm){uiArm=0;clearTimeout(armT);say('Ordre d’arrêt envoyé.');send('ARRET');return}
+  uiArm=Date.now()+6000;clearTimeout(armT);armT=setTimeout(()=>{uiArm=0;render(false)},6000);
+  say('Garde levée. Appuie à nouveau dans les 6 secondes pour arrêter le PC.');render(false);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&uiArm){uiArm=0;render(false)}});
+$('check').addEventListener('click',()=>send('ETAT'));
+$('cancel').addEventListener('click',()=>send('ANNULER'));
+$('change').addEventListener('click',openSetup);
+$('forget').addEventListener('click',()=>{
+  try{localStorage.removeItem(LS)}catch(_){}try{history.replaceState(null,'',location.pathname)}catch(_){}
+  if(es)es.close();es=null;key=null;msgs.clear();loaded=false;pending=null;$('keyMask').textContent='aucune';render(true);openSetup();
+});
+$('copy').addEventListener('click',async()=>{
+  if(!key){openSetup();return}
+  const u=location.origin+location.pathname+'#k='+key;
+  try{await navigator.clipboard.writeText(u);toast('Lien copié. Ouvre-le sur l’autre appareil ; ne l’envoie jamais par messagerie.')}catch(_){toast(u)}
+});
+$('setupF').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('keyIn').value.trim().replace(/^.*[#&]k=/,'').replace(/^https?:\/\/ntfy\.sh\//,'').split(/[/?#&]/)[0];
+  if(!RE.test(v)){$('keyErr').textContent='Clé invalide : lettres, chiffres et tirets uniquement.';return}
+  setKey(v);$('setup').hidden=true;if(es)es.close();es=null;msgs.clear();opened=0;start();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!key)return;
+  pull('1h').then(()=>render(true));if(!es||es.readyState===2)live();
+});
+setInterval(()=>{
+  render(false);
+  const d=derive();
+  if(d.mode==='off'&&d.armed&&!tried.has(d.armed.id)&&!pending&&d.t>d.offAt+40&&d.t<d.offAt+900&&document.visibilityState==='visible'){tried.add(d.armed.id);send('ETAT',{auto:true,verify:d.armed.id})}
+},1000);
+if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)$('tip').hidden=false;
+
+const h=location.hash.match(/k=([-_A-Za-z0-9]{1,64})/);
+if(h){key=h[1];try{localStorage.setItem(LS,key)}catch(_){}}
+else{try{const v=localStorage.getItem(LS);if(v&&RE.test(v)){key=v;try{history.replaceState(null,'','#k='+v)}catch(_){}}}catch(_){}}
+start();
+}
+</script>
+</body>
+</html>
